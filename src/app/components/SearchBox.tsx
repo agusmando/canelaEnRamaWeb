@@ -1,8 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { ArrowRight, Clock, ImageOff, Search, SearchX, X } from 'lucide-react';
-import { useCatalogQuery, useCategoriesQuery } from '../api/shopApi';
-import { cardPrice, LOCAL_LABEL, localKind, localSearchText, normalize, productImages, searchScore, searchWords, stem, slugify } from '../lib/shop';
+import { useLazyCatalogSearchQuery, useCategoriesQuery } from '../api/shopApi';
+import { cardPrice, LOCAL_LABEL, localKind, normalize, productImages, searchWords, stem, slugify } from '../lib/shop';
 import { cn, formatCurrency } from '../lib/utils';
 import { cld } from '../lib/cloudinary';
 
@@ -64,7 +64,9 @@ function readRecent(): string[] {
 export function SearchBox({ className, onDone, shortcut = false }: { className?: string; onDone?: () => void; shortcut?: boolean }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { data: catalog } = useCatalogQuery();
+  // Las sugerencias las resuelve el servidor (`GET /catalog?q=`): no hace
+  // falta bajar el catálogo completo para buscar.
+  const [searchCatalog, { data: searchData, isFetching: catalogFetching }] = useLazyCatalogSearchQuery();
   const { data: categories } = useCategoriesQuery();
   const inputRef = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState(() => new URLSearchParams(location.search).get('q') ?? '');
@@ -123,31 +125,25 @@ export function SearchBox({ className, onDone, shortcut = false }: { className?:
   const term = q.trim();
   const searching = normalize(term).length >= 2;
 
+  // Debounce para no pegarle a la API en cada tecla.
+  const [debounced, setDebounced] = useState(term);
+  useEffect(() => {
+    const t = window.setTimeout(() => setDebounced(term), 250);
+    return () => window.clearTimeout(t);
+  }, [term]);
+
+  useEffect(() => {
+    if (normalize(debounced).length >= 2) {
+      searchCatalog({ q: debounced, amountPerPage: 6, orden: 'relevancia' });
+    }
+  }, [debounced, searchCatalog]);
+
   const results = useMemo(() => {
-    if (normalize(q.trim()).length < 2 || !catalog) return [];
-    const words = searchWords(q);
-    if (!words.length) return [];
-    const rank = (partial: boolean) =>
-      catalog
-        .map((p) => ({
-          p,
-          score: searchScore(
-            normalize(p.name),
-            normalize(
-              `${p.Category?.name ?? ''} ${localKind(p) === 'all' ? '' : (p.Brand?.name ?? '')} ${(p.Tags ?? []).map((t) => t.name).join(' ')}${localSearchText(p)}`,
-            ),
-            words,
-            partial,
-          ),
-        }))
-        .filter((x): x is { p: (typeof catalog)[number]; score: number } => x.score !== null);
-    let found = rank(false);
-    if (!found.length && words.length >= 3) found = rank(true);
-    return found
-      .sort((a, b) => a.score - b.score || a.p.name.localeCompare(b.p.name, 'es'))
-      .slice(0, 6)
-      .map((x) => x.p);
-  }, [q, catalog]);
+    if (normalize(debounced).length < 2) return [];
+    // Mientras llega la respuesta del término actual se muestran los
+    // resultados del anterior (stale-while-revalidate).
+    return searchData?.content ?? [];
+  }, [debounced, searchData]);
 
   const submit = (e?: React.FormEvent, all = false) => {
     e?.preventDefault();
@@ -188,7 +184,12 @@ export function SearchBox({ className, onDone, shortcut = false }: { className?:
     inputRef.current?.focus();
   };
 
-  const showResults = open && searching && !!catalog;
+  // "settled": el servidor ya respondió por el término actual (o falló).
+  const settled = normalize(debounced).length >= 2 && debounced === term && !catalogFetching;
+  // Con resultados (aunque sean del término anterior) se siguen mostrando;
+  // "Buscando…" solo cuando no hay nada que listar todavía.
+  const showResults = open && searching && (results.length > 0 || settled);
+  const showLoading = open && searching && !results.length && !settled;
   const showCategories = open && !term && (categories?.length ?? 0) > 0;
 
   return (
@@ -248,7 +249,7 @@ export function SearchBox({ className, onDone, shortcut = false }: { className?:
         )}
       </form>
 
-      {(showResults || showCategories) && (
+      {(showResults || showLoading || showCategories) && (
         <div
           className="absolute inset-x-0 top-full z-50 mt-2 max-h-[min(70vh,28rem)] overflow-y-auto overscroll-contain rounded-2xl border border-ink-200 bg-white py-1.5 shadow-lift animate-fade-in"
         >
@@ -295,6 +296,8 @@ export function SearchBox({ className, onDone, shortcut = false }: { className?:
                 ))}
               </div>
             </div>
+          ) : showLoading ? (
+            <p className="px-4 py-6 text-center text-sm text-ink-500">Buscando…</p>
           ) : results.length === 0 ? (
             <div className="flex flex-col items-center px-4 py-6 text-center">
               <SearchX className="size-7 text-ink-300" />

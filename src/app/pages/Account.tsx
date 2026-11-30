@@ -21,7 +21,7 @@ export default function Account() {
         <aside className="min-w-0 space-y-6">
           <div className="flex items-center gap-3">
             {user.avatarUrl ? (
-              <img src={user.avatarUrl} alt="" referrerPolicy="no-referrer" className="size-14 shrink-0 rounded-full object-cover" />
+              <img src={user.avatarUrl} alt="" referrerPolicy="no-referrer" loading="lazy" decoding="async" className="size-14 shrink-0 rounded-full object-cover" />
             ) : (
               <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xl font-semibold text-brand-600 uppercase">{name[0]}</span>
             )}

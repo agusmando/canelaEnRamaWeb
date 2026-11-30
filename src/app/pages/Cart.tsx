@@ -767,7 +767,7 @@ function offerHintText(hint: NonNullable<CartItem['quote']['offerHint']>) {
 
 /** "Complementá tu compra": productos del catálogo afines a los del carrito (misma categoría o etiquetas). */
 function CartSuggestions({ items }: { items: CartItem[] }) {
-  const { data: catalog, isLoading } = useCatalogQuery();
+  const { data: catalog, isLoading } = useCatalogQuery(undefined, { skip: !items.length });
   const suggestions = useMemo(() => {
     if (!catalog?.length || !items.length) return [] as Product[];
     const byId = new Map(catalog.map((p) => [p.id, p]));

@@ -253,7 +253,7 @@ function UserMenu() {
         className="btn-icon w-auto gap-2 px-1.5 text-ink-800 ring-brand-200 aria-expanded:bg-ink-100 lg:pr-3"
       >
         {user.avatarUrl ? (
-          <img src={user.avatarUrl} alt="" referrerPolicy="no-referrer" className="size-8 rounded-full object-cover" />
+          <img src={user.avatarUrl} alt="" referrerPolicy="no-referrer" decoding="async" className="size-8 rounded-full object-cover" />
         ) : (
           <span className="flex size-8 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-600 uppercase">{name[0]}</span>
         )}

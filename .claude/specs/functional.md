@@ -36,7 +36,7 @@ Todas las rutas están anidadas en `StoreLayout`. La home carga de forma inmedia
 `StoreLayout` incluye barra de anuncio, header adaptable, navegación/categorías, buscador, acceso a favoritos/cuenta/carrito, contenido, footer, panel lateral de carrito y botón flotante de WhatsApp. Componentes comunes implementan:
 
 - Banners e imágenes responsive, categorías y cabeceras de sección.
-- Autocomplete de búsqueda con sugerencias e interacción por teclado; recuerda las últimas búsquedas en `localStorage` (`cer_search_recent`) y se enfoca con `/` o `Ctrl/⌘+K`.
+- Autocomplete de búsqueda con sugerencias del servidor (`GET /catalog?q=`, con debounce), interacción por teclado y resultados anteriores mientras llega la respuesta nueva; recuerda las últimas búsquedas en `localStorage` (`cer_search_recent`) y se enfoca con `/` o `Ctrl/⌘+K`.
 - Tarjetas y botones de favoritos; agregado rápido al carrito y confirmación en drawer.
 - Selector de variantes, presentaciones, cantidades y progreso hacia ofertas por cantidad.
 - Formularios de cuenta y dirección, controles de cantidad, breadcrumbs y estrellas.
@@ -47,7 +47,7 @@ El layout debe mantenerse utilizable en móvil y escritorio. Los banners públic
 
 ## 4. Catálogo, precio y preferencias
 
-- RTK Query carga catálogo activo y taxonomías; el catálogo se filtra/ordena en el cliente y conserva caché.
+- RTK Query carga catálogo activo y taxonomías; las páginas principales (`/`, `/ofertas`, `/productos`) usan `GET /catalog` paginado del lado del servidor. El catálogo completo (`GET /product?paginate=false`) queda para flujos que lo necesitan (relacionados, sugerencias de carrito, favoritos, "Para vos" de usuarios logueados con compras, vistos recientemente con historial) y conserva caché extendida.
 - El detalle de producto se consulta por ID. La UI presenta solo variantes comprables según los criterios del frontend (actividad, disponibilidad web y precio visible positivo, donde aplique).
 - `finalPrice` es el precio de venta del API; la UI no debe intentar reconstruirlo con `price`/`profitMargin`.
 - Lógica en `src/app/lib/shop.ts` formatea y presenta unidades, opciones de paquete y mensajes de oferta. La cotización final del carrito la determina el servidor.

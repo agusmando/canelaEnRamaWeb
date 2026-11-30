@@ -10,6 +10,22 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react(), tailwindcss()],
     resolve: { alias: { '@': path.resolve(__dirname, './src') } },
+    build: {
+      rollupOptions: {
+        output: {
+          // Vendor separado por dominio: cambian poco entre deploys, así el
+          // browser los cachea aunque el código de la app cambie.
+          // lucide-react queda afuera a propósito: se code-splitea por ícono.
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return;
+            if (/[\\/]node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/.test(id)) return 'vendor-react';
+            // lucide-react se code-splitea por ícono; el resto de deps va junto.
+            if (/[\\/]node_modules[\\/]lucide-react[\\/]/.test(id)) return;
+            return 'vendor-data';
+          },
+        },
+      },
+    },
     server: {
       // SuperTokens tiene websiteDomain = http://localhost:5173 por defecto:
       // el callback de Google vuelve a este puerto.

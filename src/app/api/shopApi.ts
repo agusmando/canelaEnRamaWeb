@@ -474,6 +474,7 @@ export const shopApi = createApi({
 
 export const {
   useCatalogQuery,
+  useLazyCatalogQuery,
   useCatalogSearchQuery,
   useBestSellersQuery,
   useLazyCatalogSearchQuery,

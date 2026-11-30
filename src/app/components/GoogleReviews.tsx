@@ -23,7 +23,7 @@ export function GoogleReviewsSection() {
   const mapsUrl = CONTACT.mapsUrl;
 
   return (
-    <section aria-label="Lo que dicen nuestros clientes" className="container-page pt-12 sm:pt-14">
+    <section aria-label="Lo que dicen nuestros clientes" className="below-fold container-page pt-12 sm:pt-14">
       <SectionHeader
         title="Lo que dicen nuestros clientes"
         extra={

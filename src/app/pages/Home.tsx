@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, CreditCard, Leaf, Store, Truck, WheatOff, Nut, Percent, type LucideIcon } from 'lucide-react';
-import { useBannersQuery, useBestSellersQuery, useCatalogQuery, useCategoriesQuery, useMyOrdersQuery } from '../api/shopApi';
+import { useBannersQuery, useBestSellersQuery, useCatalogQuery, useCatalogSearchQuery, useCategoriesQuery, useMyOrdersQuery } from '../api/shopApi';
 import type { Banner, BannerSize, Product } from '../api/types';
 import { BannerLink, BannerPicture, bannerColors } from '../components/Banner';
 import { GoogleReviewsSection } from '../components/GoogleReviews';
@@ -34,7 +34,23 @@ const STORE_JSON_LD = storeJsonLd(CONTACT);
 
 export default function Home() {
   useSeo({ jsonLd: STORE_JSON_LD });
-  const { data: catalog, isLoading, error, refetch } = useCatalogQuery();
+  // En vez del catálogo completo (`/product?paginate=false`, pesado), la home
+  // pide solo lo que muestra: todas las ofertas + los productos más nuevos.
+  // El ranking final (foto + stock + recientes) se hace en el cliente igual.
+  const offersQuery = useCatalogSearchQuery({ ofertas: '1', amountPerPage: 100, orden: 'nuevos' });
+  const newsQuery = useCatalogSearchQuery({ amountPerPage: 24, orden: 'nuevos' });
+  const catalog = useMemo(() => {
+    const seen = new Set<number>();
+    return [...(offersQuery.data?.content ?? []), ...(newsQuery.data?.content ?? [])].filter((p) =>
+      seen.has(p.id) ? false : (seen.add(p.id), true),
+    );
+  }, [offersQuery.data, newsQuery.data]);
+  const isLoading = offersQuery.isLoading || newsQuery.isLoading;
+  const error = offersQuery.error ?? newsQuery.error;
+  const refetch = () => {
+    offersQuery.refetch();
+    newsQuery.refetch();
+  };
 
   const { promo, promoTitle, featured } = useMemo(() => {
     const ranked = rankForShowcase(catalog ?? []);
@@ -62,7 +78,7 @@ export default function Home() {
 
         <ForYou />
 
-        <RecentlyViewed className="" />
+        <RecentlyViewed className="below-fold container-page mt-16" />
 
         <CategoryStrip />
 
@@ -76,7 +92,7 @@ export default function Home() {
       <GoogleReviewsSection />
 
       <div className="container-page py-12 sm:py-14">
-        <section aria-labelledby="destacados">
+        <section aria-labelledby="destacados" className="below-fold">
           <SectionHeader title="Productos Destacados" />
           <ProductGrid products={featured} loading={isLoading} count={8} />
           {!isLoading && !error && (
@@ -332,7 +348,7 @@ function CategoryStrip() {
   const scroll = (d: number) => ref.current?.scrollBy({ left: d * ref.current.clientWidth * 0.8, behavior: 'smooth' });
 
   return (
-    <section aria-labelledby="cats">
+    <section aria-labelledby="cats" className="below-fold">
       <SectionHeader
         title="Buscá por categorías"
         extra={
@@ -428,7 +444,7 @@ function Recommendations() {
   }, [banners]);
 
   return (
-    <section aria-labelledby="recs">
+    <section aria-labelledby="recs" className="below-fold">
       <SectionHeader title="Nuestras recomendaciones" link={{ to: '/productos', label: 'Ver todas' }} />
       {isLoading ? (
         <div className="space-y-3 sm:space-y-4" aria-hidden>
@@ -503,7 +519,7 @@ const BENEFITS = [
 
 function Benefits() {
   return (
-    <section aria-label="Beneficios" className="bg-ink-50">
+    <section aria-label="Beneficios" className="below-fold bg-ink-50">
       <div className="container-page grid grid-cols-1 gap-8 py-12 sm:grid-cols-2 sm:py-14 lg:grid-cols-4">
         {BENEFITS.map((b) => (
           <div key={b.title} className="flex items-start gap-4">
@@ -526,8 +542,9 @@ function Benefits() {
 /** "Para vos": categorías, marcas y etiquetas de las compras del usuario logueado. */
 function ForYou() {
   const authed = useAppSelector((s) => s.auth.status === 'authenticated');
-  const { data: catalog } = useCatalogQuery();
   const { data: orders } = useMyOrdersQuery({ page: 1, perPage: 20 }, { skip: !authed });
+  // El catálogo completo solo se justifica si hay compras para ponderar.
+  const { data: catalog } = useCatalogQuery(undefined, { skip: !authed || !orders?.content.length });
 
   const picks = useMemo(() => {
     if (!authed || !catalog?.length || !orders?.content.length) return [];
@@ -570,7 +587,7 @@ function ForYou() {
 
   if (!picks.length) return null;
   return (
-    <section aria-labelledby="para-vos">
+    <section aria-labelledby="para-vos" className="below-fold">
       <SectionHeader title="Para vos" link={{ to: '/productos', label: 'Ver todos' }} />
       <ProductGrid products={picks} count={8} />
     </section>
@@ -582,7 +599,7 @@ function BestSellers() {
   const { data: products, isLoading } = useBestSellersQuery({ days: 90, limit: 12 });
   if (!isLoading && !products?.length) return null;
   return (
-    <section aria-labelledby="mas-pedidos">
+    <section aria-labelledby="mas-pedidos" className="below-fold">
       <SectionHeader title="Los más pedidos" link={{ to: '/productos', label: 'Ver todos' }} />
       <ProductGrid products={products?.slice(0, 8)} loading={isLoading} count={8} />
     </section>

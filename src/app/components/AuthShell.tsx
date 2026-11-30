@@ -42,7 +42,7 @@ function ReviewCard({ review, className }: { review: ShellReview; className?: st
       <blockquote className="mt-4 line-clamp-6 text-[15px] leading-relaxed text-ink-800">{review.text}</blockquote>
       <figcaption className="mt-4 flex items-center gap-3">
         {review.photo ? (
-          <img src={review.photo} alt="" width={36} height={36} referrerPolicy="no-referrer" className="size-9 rounded-full object-cover" />
+          <img src={review.photo} alt="" width={36} height={36} referrerPolicy="no-referrer" loading="lazy" decoding="async" className="size-9 rounded-full object-cover" />
         ) : (
           <span className="flex size-9 items-center justify-center rounded-full bg-brand-100 font-semibold text-brand-600">{review.author[0]}</span>
         )}
