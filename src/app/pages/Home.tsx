@@ -18,10 +18,10 @@ import { useSeo } from '../hooks/useSeo';
 import { useAppSelector } from '../store';
 import { storeJsonLd } from '../lib/seo';
 import { CONTACT } from '../lib/contact';
-import recFrutos from '@/assets/rec-frutos-secos.jpg';
-import recSinTacc from '@/assets/rec-sin-tacc.jpg';
-import recEspecias from '@/assets/rec-especias.jpg';
-import recDesayuno from '@/assets/rec-desayuno.jpg';
+import recFrutos from '@/assets/rec-frutos-secos.webp';
+import recSinTacc from '@/assets/rec-sin-tacc.webp';
+import recEspecias from '@/assets/rec-especias.webp';
+import recDesayuno from '@/assets/rec-desayuno.webp';
 
 /** Un producto "vendible": tiene variante web con precio. Primero los que tienen foto y stock. */
 function rankForShowcase(products: Product[]) {
@@ -157,7 +157,9 @@ function bannerToSlide(b: Banner): HeroSlide {
 }
 
 function Hero() {
-  const { data: banners, isLoading } = useBannersQuery('HOME_HERO');
+  // Mientras cargan los banners del admin se muestran los slides por defecto:
+  // el hero no queda vacío y la página "se arma" de arriba hacia abajo.
+  const { data: banners } = useBannersQuery('HOME_HERO');
   // Si la API falla o no hay banners activos, se muestra el contenido de siempre.
   const slides = useMemo(() => (banners?.length ? banners.map(bannerToSlide) : FALLBACK_SLIDES), [banners]);
   const [i, setI] = useState(0);
@@ -185,10 +187,6 @@ function Hero() {
     const t = window.setInterval(() => setI((x) => (x + 1) % n), 6500);
     return () => window.clearInterval(t);
   }, [paused, n]);
-
-  if (isLoading) {
-    return <div aria-hidden className="min-h-[300px] bg-gradient-to-r from-brand-100 via-brand-50 to-white sm:min-h-[360px]" />;
-  }
 
   return (
     <section
