@@ -131,12 +131,15 @@ export class ApiError<P = unknown> extends Error {
   readonly status: number;
   /** Contenido de `response` en el cuerpo del error, si existe. */
   readonly payload: P | undefined;
+  /** "METHOD /ruta" de la llamada que falló (para debugging). */
+  readonly request?: string;
 
-  constructor(message: string, status: number, payload?: P) {
+  constructor(message: string, status: number, payload?: P, request?: string) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.payload = payload;
+    this.request = request;
   }
 }
 
@@ -153,20 +156,25 @@ export function toApiError(error: unknown): ApiError {
   if (error instanceof ApiError) return error;
   if (axios.isAxiosError(error)) {
     const err = error as AxiosError<{ message?: unknown; response?: unknown }>;
+    const req = err.config ? `${(err.config.method ?? 'get').toUpperCase()} ${err.config.url}` : undefined;
+    const logDev = (status: number, message: string) => {
+      if (import.meta.env.DEV) console.error(`[api] ${req ?? 'request'} → ${status}: ${message}`);
+    };
     if (!err.response) {
-      return new ApiError(
+      const message =
         err.code === 'ECONNABORTED'
           ? 'El servidor tardó demasiado en responder.'
-          : 'No se pudo conectar con el servidor. Verificá que la API esté en línea.',
-        0,
-      );
+          : 'No se pudo conectar con el servidor. Verificá que la API esté en línea.';
+      logDev(0, message);
+      return new ApiError(message, 0, undefined, req);
     }
     const { status, data } = err.response;
     const message =
       (data && typeof data.message === 'string' && data.message) ||
       DEFAULT_MESSAGES[status] ||
       `Error inesperado (${status}).`;
-    return new ApiError(message, status, data?.response);
+    logDev(status, message);
+    return new ApiError(message, status, data?.response, req);
   }
   return new ApiError(error instanceof Error ? error.message : 'Error desconocido', 0);
 }
@@ -323,6 +331,8 @@ export interface QueryError {
   status: number;
   message: string;
   payload?: unknown;
+  /** "METHOD /ruta" de la llamada que falló (para debugging). */
+  request?: string;
 }
 
 /** baseQuery de RTK Query sobre axios. */
@@ -338,6 +348,6 @@ export const axiosBaseQuery: BaseQueryFn<RequestArgs, unknown, QueryError> = asy
     return { data: result };
   } catch (e) {
     const err = toApiError(e);
-    return { error: { status: err.status, message: err.message, payload: err.payload } };
+    return { error: { status: err.status, message: err.message, payload: err.payload, request: err.request } };
   }
 };
