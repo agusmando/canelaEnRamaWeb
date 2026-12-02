@@ -26,6 +26,12 @@ export function Footer() {
             <MapPin className="size-5 shrink-0" />
             {CONTACT.address}
           </a>
+          {businessHours?.hours?.length ? (
+            <p className="mt-4 inline-flex items-start gap-3 text-sm text-white/80 sm:items-center">
+              <Clock className="size-5 shrink-0" />
+              {formatBusinessHours(businessHours.hours)}
+            </p>
+          ) : null}
         </div>
 
         <div>
@@ -82,12 +88,6 @@ export function Footer() {
             </span>
             {CONTACT.phone}
           </a>
-          {businessHours?.hours?.length ? (
-            <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-white/70">
-              <Clock className="mt-0.5 size-3.5 shrink-0" />
-              {formatBusinessHours(businessHours.hours)}
-            </p>
-          ) : null}
           <div className="mt-4 flex gap-2">
             <a href={CONTACT.instagram} target="_blank" rel="noreferrer" aria-label="Instagram" className="flex size-10 items-center justify-center rounded-full bg-white/10 transition-colors hover:bg-brand-500 hover:text-white">
               <Instagram className="size-[18px]" />
