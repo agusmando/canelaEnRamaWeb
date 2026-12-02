@@ -192,6 +192,16 @@ export default function Cart() {
   const shippingCost = !delivery ? 0 : quote?.available && !quoting ? Number(quote.price) || 0 : null;
   const deliveryReady = !delivery || (!!address && !!quote?.available && !quoting);
 
+  // ---- Checkout de invitado (retiro en el local, pago al retirar)
+  // Los hooks van antes del early return de carga: si no, React detecta un
+  // cambio en la cantidad de hooks entre renders (error #310).
+  const [guestForm, setGuestForm] = useState({ name: '', email: '', phone: '' });
+  const [guestErrors, setGuestErrors] = useState<{ name?: string; email?: string; phone?: string }>({});
+  const setGuestField = (field: keyof typeof guestForm) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    setGuestForm((f) => ({ ...f, [field]: e.target.value }));
+    setGuestErrors((errs) => ({ ...errs, [field]: undefined }));
+  };
+
   if (isLoading || authStatus === 'checking') return <PageLoader />;
 
   const items = cart?.items ?? [];
@@ -203,14 +213,6 @@ export default function Cart() {
     } catch (e) {
       showError(e);
     }
-  };
-
-  // ---- Checkout de invitado (retiro en el local, pago al retirar)
-  const [guestForm, setGuestForm] = useState({ name: '', email: '', phone: '' });
-  const [guestErrors, setGuestErrors] = useState<{ name?: string; email?: string; phone?: string }>({});
-  const setGuestField = (field: keyof typeof guestForm) => (e: React.ChangeEvent<HTMLInputElement>) => {
-    setGuestForm((f) => ({ ...f, [field]: e.target.value }));
-    setGuestErrors((errs) => ({ ...errs, [field]: undefined }));
   };
 
   const finishGuest = async () => {
