@@ -33,7 +33,7 @@ Todas las rutas están anidadas en `StoreLayout`. La home carga de forma inmedia
 
 ## 3. Navegación, layout y elementos compartidos
 
-`StoreLayout` incluye barra de anuncio, header adaptable, navegación/categorías, buscador, acceso a favoritos/cuenta/carrito, contenido, footer, panel lateral de carrito y botón flotante de WhatsApp. Componentes comunes implementan:
+`StoreLayout` incluye barra de anuncio, header adaptable, navegación/categorías, buscador, acceso a favoritos/cuenta/carrito, contenido, footer (con datos de contacto y horarios de atención desde `/settings/hours`), panel lateral de carrito y botón flotante de WhatsApp. Componentes comunes implementan:
 
 - Banners e imágenes responsive, categorías y cabeceras de sección.
 - Autocomplete de búsqueda con sugerencias del servidor (`GET /catalog?q=`, con debounce), interacción por teclado y resultados anteriores mientras llega la respuesta nueva; recuerda las últimas búsquedas en `localStorage` (`cer_search_recent`) y se enfoca con `/` o `Ctrl/⌘+K`.
