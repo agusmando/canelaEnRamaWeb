@@ -35,7 +35,6 @@ export function ProductCard({ product, className }: { product: Product; classNam
             {...cldImg(image, {
               widths: [240, 360, 480, 600],
               w: 480,
-              aspect: 1,
               // grilla: 2 columnas en mobile, 3 en md, 4 en lg (contenedor máx. ~1280px)
               sizes: '(min-width: 1024px) 300px, (min-width: 768px) 33vw, 50vw',
             })}
@@ -44,7 +43,7 @@ export function ProductCard({ product, className }: { product: Product; classNam
             height={480}
             loading="lazy"
             decoding="async"
-            className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
+            className="size-full object-contain transition-transform duration-500 group-hover:scale-105"
           />
         ) : (
           <div className="flex size-full items-center justify-center text-ink-300">

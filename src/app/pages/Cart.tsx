@@ -892,7 +892,7 @@ function CartLine({
         <X className="size-5" />
       </button>
       <Link to={`/producto/${productId}`} className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-ink-50 text-ink-300 sm:size-[100px]">
-        {img ? <img src={cld(img, { w: 200, h: 200 })} alt="" width={100} height={100} loading="lazy" decoding="async" className="size-full object-cover" /> : <ImageOff className="size-7" />}
+        {img ? <img src={cld(img, { w: 200, h: 200, crop: 'fit' })} alt="" width={100} height={100} loading="lazy" decoding="async" className="size-full object-contain" /> : <ImageOff className="size-7" />}
       </Link>
       <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">

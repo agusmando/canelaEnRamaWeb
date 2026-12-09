@@ -398,7 +398,7 @@ function Gallery({ images, name, badge }: { images: string[]; name: string; badg
               aria-current={idx === i}
               className={cn('size-[72px] shrink-0 overflow-hidden rounded-md ring-offset-2 transition sm:size-[90px]', idx === i ? 'ring-2 ring-brand-500' : 'opacity-70 hover:opacity-100')}
             >
-              <img src={cld(src, { w: 180, h: 180 })} alt="" width={90} height={90} loading="lazy" decoding="async" className="size-full object-cover" />
+              <img src={cld(src, { w: 180, h: 180, crop: 'fit' })} alt="" width={90} height={90} loading="lazy" decoding="async" className="size-full bg-white object-contain" />
             </button>
           ))}
         </div>
@@ -412,14 +412,14 @@ function Gallery({ images, name, badge }: { images: string[]; name: string; badg
             className="block size-full cursor-zoom-in"
           >
             <img
-              {...cldImg(current, { widths: [480, 720, 960, 1200], w: 1200, aspect: 1, sizes: '(min-width: 1024px) 600px, 100vw' })}
+              {...cldImg(current, { widths: [480, 720, 960, 1200], w: 1200, sizes: '(min-width: 1024px) 600px, 100vw' })}
               alt={name}
               width={1200}
               height={1200}
               // Imagen principal del detalle: es el LCP de la página.
               {...(i === 0 ? { fetchpriority: 'high' } : {})}
               decoding="async"
-              className="size-full object-cover animate-fade-in"
+              className="size-full bg-white object-contain animate-fade-in"
               key={current}
             />
           </button>

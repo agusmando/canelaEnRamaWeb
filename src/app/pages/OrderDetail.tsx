@@ -253,7 +253,7 @@ export default function OrderDetail() {
             return (
               <li key={it.id} className={cn('flex items-center gap-3 p-3.5 sm:gap-4 sm:p-4', closed && 'opacity-60')}>
                 <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-ink-100 text-ink-300 sm:size-16">
-                  {img ? <img src={cld(img, { w: 160, h: 160 })} alt="" loading="lazy" decoding="async" className="size-full object-cover" /> : <ImageOff className="size-6" />}
+                  {img ? <img src={cld(img, { w: 160, h: 160, crop: 'fit' })} alt="" loading="lazy" decoding="async" className="size-full object-contain" /> : <ImageOff className="size-6" />}
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-4">
                   <div className="min-w-0 flex-1">
