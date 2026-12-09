@@ -29,7 +29,7 @@ export function OrderRow({ order }: { order: Order }) {
       <Link to={`/mi-cuenta/pedidos/${order.id}`} className="group flex items-center gap-3 rounded-xl border border-ink-200 p-3.5 transition-colors sm:gap-4 sm:p-4 hover:border-ink-300 hover:bg-ink-50/50">
         <div className="hidden -space-x-3 sm:flex">
           {thumbs.length ? (
-            thumbs.map((t) => <img key={t} src={cld(t, { w: 96, h: 96 })} alt="" width={48} height={48} loading="lazy" decoding="async" className="size-12 rounded-full border-2 border-white object-cover" />)
+            thumbs.map((t) => <img key={t} src={cld(t, { w: 96, h: 96, crop: 'fit' })} alt="" width={48} height={48} loading="lazy" decoding="async" className="size-12 rounded-full border-2 border-white bg-white object-contain" />)
           ) : (
             <span className="flex size-12 items-center justify-center rounded-full bg-brand-100 text-brand-500">
               <Package className="size-5" />
