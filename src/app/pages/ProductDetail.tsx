@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type React from 'react';
 import { Link, useParams } from 'react-router';
 import { BadgePercent, Check, ChevronLeft, ChevronRight, Clock, ImageOff, PackageCheck, PackageX, Share2, ShoppingCart, Sprout, Store, Tag as TagIcon, Truck, X } from 'lucide-react';
@@ -432,7 +433,11 @@ function Gallery({ images, name, badge }: { images: string[]; name: string; badg
       </div>
       </div>
 
-      {zoom && current && (
+      {zoom &&
+        current &&
+        // Portal a <body>: la galería está dentro de un contenedor sticky, que crea un
+        // stacking context y dejaría el overlay por debajo de header, drawer y secciones.
+        createPortal(
         <div
           className="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 p-4"
           role="dialog"
@@ -487,8 +492,9 @@ function Gallery({ images, name, badge }: { images: string[]; name: string; badg
               {i + 1} / {images.length}
             </p>
           )}
-        </div>
-      )}
+        </div>,
+        document.body,
+        )}
     </>
   );
 }
