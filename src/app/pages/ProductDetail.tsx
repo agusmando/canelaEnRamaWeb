@@ -48,7 +48,9 @@ const LOOSE_STEP_G = 50;
 
 export default function ProductDetail() {
   const id = Number(useParams().id);
-  const { data: product, isLoading, error, refetch } = useProductQuery(id, { skip: !Number.isFinite(id) });
+  // `data` conserva el producto anterior mientras carga el nuevo id:
+  // se sigue mostrando pero atenuado hasta que llega el nuevo.
+  const { data: product, isLoading, isFetching, error, refetch } = useProductQuery(id, { skip: !Number.isFinite(id) });
   const seo = useMemo(() => (product?.id ? productSeo(product, window.location.origin) : null), [product]);
   useSeo(
     seo
@@ -58,7 +60,9 @@ export default function ProductDetail() {
         : { title: 'Producto no encontrado', noindex: true },
   );
 
-  if (isLoading) return <DetailSkeleton />;
+  // Skeleton solo en la primera carga (sin ningún producto en memoria).
+  // Al cambiar de producto se mantiene el anterior atenuado (ver `switching`).
+  if (!product && !error && Number.isFinite(id)) return <DetailSkeleton />;
   if (error || !product || !product.id) {
     const notFound = (error as { status?: number } | undefined)?.status === 404 || (!error && !product?.id);
     return (
@@ -79,7 +83,16 @@ export default function ProductDetail() {
       </div>
     );
   }
-  return <ProductView key={product.id} product={product} />;
+  // Mientras se trae el producto de la nueva URL, el anterior queda atenuado.
+  const switching = isFetching && Number(product.id) !== id;
+  return (
+    <div
+      className={cn('transition-[opacity,filter] duration-200', switching && 'pointer-events-none opacity-50 grayscale')}
+      aria-busy={switching}
+    >
+      <ProductView key={product.id} product={product} />
+    </div>
+  );
 }
 
 function ProductView({ product }: { product: Product }) {

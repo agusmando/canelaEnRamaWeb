@@ -36,7 +36,7 @@ export default function OrderDetail() {
   const isNew = params.get('nuevo') === '1';
   /** Vuelta desde Mercado Pago: ?pago=aprobado|pendiente|rechazado */
   const returnedFromMp = params.get('pago');
-  const { data: order, isLoading, error, refetch } = useOrderQuery(id);
+  const { currentData: order, isLoading, error, refetch } = useOrderQuery(id);
   const [syncPayment, { isLoading: syncing }] = useSyncPaymentMutation();
   const [createPreference, { isLoading: redirecting }] = useCreatePaymentPreferenceMutation();
   // Al volver de Mercado Pago, el webhook puede demorar: consultamos el pago una vez
@@ -55,7 +55,7 @@ export default function OrderDetail() {
   const { data: shippingConfig } = useShippingConfigQuery();
   useDocumentTitle(`Pedido ${orderNumber(id)}`, { noindex: true });
 
-  if (isLoading) return <PageLoader />;
+  if (!error && (!order || order.id !== id)) return <PageLoader />;
   if (error || !order) return <ErrorState message={getErrorMessage(error) || 'No encontramos el pedido.'} onRetry={refetch} />;
 
   const step = ORDER_STEPS.indexOf(order.status);
