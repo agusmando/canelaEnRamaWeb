@@ -87,7 +87,7 @@ export default function ProductDetail() {
   const switching = isFetching && Number(product.id) !== id;
   return (
     <div
-      className={cn('transition-[opacity,filter] duration-200', switching && 'pointer-events-none opacity-50 grayscale')}
+      className={cn('transition-opacity duration-200', switching && 'pointer-events-none opacity-75')}
       aria-busy={switching}
     >
       <ProductView key={product.id} product={product} />
