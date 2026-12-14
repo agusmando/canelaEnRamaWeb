@@ -8,4 +8,4 @@ Disallow: /registro
 Disallow: /recuperar
 Disallow: /favoritos
 
-Sitemap: https://canelaenrama.com.ar/sitemap.xml
+Sitemap: https://canelaenrama.pages.dev/sitemap.xml
