@@ -99,7 +99,7 @@ El layout debe mantenerse utilizable en móvil y escritorio. Los banners públic
 - Cloudflare Pages Function `/sitemap.xml` lista rutas públicas seleccionadas, categorías y productos activos disponibles por API.
 - Function `/producto/:id` sirve HTML de SPA con metadatos/JSON-LD específicos para crawlers y plataformas sociales; id inválido o producto inactivo responde 404 real; si la API falla devuelve la página sin enriquecimiento.
 - Function `/productos` inyecta la metadata del catálogo o de la categoría pedida (misma regla de indexación que la SPA); combinaciones de filtros reciben canonical a `/productos` + `noindex, follow`.
-- `functions/[[path]].ts` + `functions/_routes.json` devuelven HTTP 404 real para rutas inexistentes (la SPA renderiza su página de error); las rutas conocidas de la SPA quedan en `KNOWN_PATHS`.
+- `functions/[[path]].ts` + `public/_routes.json` (se publica en `dist/`) devuelven HTTP 404 real para rutas inexistentes (la SPA renderiza su página de error); las rutas conocidas de la SPA quedan en `KNOWN_PATHS`.
 - `robots.txt` referencia sitemap y excluye áreas privadas; `_headers` define políticas/headers estáticos y la respuesta de Functions añade encabezados que no hereda de `public/_headers` (vía `functions/_lib/injectSeo.ts` y `_lib/api.ts`).
 - Existe `SEO.md` en la raíz con la configuración, cómo mantenerla y los pasos de Search Console.
 - PWA instalable: `manifest.webmanifest` + service worker mínimo (`public/sw.js`, cache-first para assets con hash, network-first para el resto, nunca `/api`), registrado solo en producción desde `main.tsx`.

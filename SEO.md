@@ -24,7 +24,7 @@ metadata y contenido correcto se usa una combinación de:
      `BreadcrumbList`; `noindex, follow` en combinaciones de filtros.
    - `functions/sitemap.xml.ts` → sitemap dinámico (páginas fijas + categorías +
      productos activos).
-   - `functions/[[path]].ts` + `functions/_routes.json` → status **404 real**
+   - `functions/[[path]].ts` + `public/_routes.json` → status **404 real**
      para rutas inexistentes (la SPA renderiza "Página no encontrada").
    - `functions/_lib/injectSeo.ts` → helper compartido que inyecta la metadata
      en el HTML (usado por las Functions anteriores).
