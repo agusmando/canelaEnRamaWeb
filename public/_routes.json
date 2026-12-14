@@ -14,7 +14,6 @@
     "/icon-192.png",
     "/icon-512.png",
     "/og-image.jpg",
-    "/logo-email.png",
-    "/*.html"
+    "/logo-email.png"
   ]
 }
