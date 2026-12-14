@@ -1,10 +1,12 @@
-import type { Product } from '../src/app/api/types';
+import type { Category, Product } from '../src/app/api/types';
 import { productPath } from '../src/app/lib/seo';
+import { slugify } from '../src/app/lib/shop';
 import { apiGet, asProductList, siteOrigin, type Env } from './_lib/api';
 
 /**
- * GET /sitemap.xml — páginas fijas + un `<url>` por producto activo (desde la API).
- * Si la API no responde, devuelve igual las páginas fijas (con cache corto).
+ * GET /sitemap.xml — páginas fijas + categorías + un `<url>` por producto activo
+ * (todo desde la API). Si la API no responde, devuelve igual las páginas fijas
+ * (con cache corto).
  */
 
 const STATIC_PATHS = ['/', '/productos', '/ofertas', '/contacto', '/envios'];
@@ -23,8 +25,23 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const raw = await apiGet<Product[] | { content?: Product[] }>(env, '/product?active=true&detalle=true&paginate=false', 5000);
   const products = asProductList(raw).filter((p) => p && p.id && p.active !== false);
 
+  // Categorías: landing indexable `/productos?categoria=<slug>` (misma regla que la SPA).
+  const rawCats = await apiGet<Category[] | { content?: Category[] }>(
+    env,
+    '/category?active=true&detalle=true&paginate=false',
+    4000,
+  );
+  const categories = (Array.isArray(rawCats) ? rawCats : (rawCats?.content ?? [])).filter(
+    (c) => c && c.name && c.active !== false,
+  );
+
   const urls = [
     ...STATIC_PATHS.map((path) => ({ loc: `${origin}${path}`, lastmod: null as string | null, priority: path === '/' ? '1.0' : '0.8' })),
+    ...categories.map((c) => ({
+      loc: `${origin}/productos?categoria=${slugify(c.name)}`,
+      lastmod: null as string | null,
+      priority: '0.7',
+    })),
     ...products.map((p) => ({
       loc: `${origin}${productPath(p.id)}`,
       lastmod: isoDate((p as Product & { updatedAt?: string }).updatedAt),

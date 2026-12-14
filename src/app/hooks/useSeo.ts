@@ -10,10 +10,14 @@ export interface SeoOptions {
   image?: string;
   /** `website` por defecto; `product` en el detalle. */
   type?: 'website' | 'product';
-  /** Datos estructurados (schema.org) de la página. */
-  jsonLd?: Record<string, unknown> | null;
+  /** Datos estructurados (schema.org) de la página; admite varios documentos. */
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[] | null;
   /** Precio para `product:price:amount` (og). */
   price?: number | null;
+  /** Canonical explícita (ruta o URL absoluta). Por defecto, la del pathname. */
+  canonical?: string;
+  /** `content` del meta robots; tiene prioridad sobre `noindex`. */
+  robots?: string;
   /** Páginas privadas o de error: `noindex`. */
   noindex?: boolean;
 }
@@ -59,7 +63,7 @@ function setJsonLd(json: string) {
  * así no quedan datos de la página anterior. Para los crawlers sin JS, las Pages
  * Functions (`functions/`) inyectan lo mismo en el HTML.
  */
-export function useSeo({ title, description, image, type = 'website', jsonLd, price, noindex }: SeoOptions = {}) {
+export function useSeo({ title, description, image, type = 'website', jsonLd, price, canonical, robots, noindex }: SeoOptions = {}) {
   const { pathname } = useLocation();
   const json = jsonLd ? serializeJsonLd(jsonLd) : '';
 
@@ -68,11 +72,11 @@ export function useSeo({ title, description, image, type = 'website', jsonLd, pr
     const fullTitle = pageTitle(title);
     const desc = description || DEFAULT_DESCRIPTION;
     const img = absoluteUrl(image || DEFAULT_IMAGE, origin);
-    const url = absoluteUrl(pathname, origin);
+    const url = absoluteUrl(canonical ?? pathname, origin);
 
     document.title = fullTitle;
     setMeta('name', 'description', desc);
-    setMeta('name', 'robots', noindex ? 'noindex, nofollow' : null);
+    setMeta('name', 'robots', robots ?? (noindex ? 'noindex, nofollow' : null));
     setCanonical(url);
     setMeta('property', 'og:site_name', SITE_NAME);
     setMeta('property', 'og:locale', 'es_AR');
@@ -88,5 +92,5 @@ export function useSeo({ title, description, image, type = 'website', jsonLd, pr
     setMeta('name', 'twitter:description', desc);
     setMeta('name', 'twitter:image', img);
     setJsonLd(json);
-  }, [title, description, image, type, json, price, noindex, pathname]);
+  }, [title, description, image, type, json, price, canonical, robots, noindex, pathname]);
 }

@@ -32,7 +32,10 @@ No almacenar valores efectivos ni credenciales aquí. Las `VITE_*` se integran e
 
 - Cloudflare Pages publica `dist/` junto a `functions/`, que se ejecutan como Pages Functions.
 - `/sitemap.xml` produce rutas públicas seleccionadas y fichas de productos activos; si el backend falla, conserva las rutas estáticas.
-- `/producto/:id` personaliza metadata social/SEO desde producto; con fallo de API devuelve HTML SPA sin enriquecimiento específico.
+- `/producto/:id` personaliza metadata social/SEO desde producto; con fallo de API devuelve HTML SPA sin enriquecimiento específico; id inválido o producto inactivo responde 404.
+- `/productos` inyecta metadata de catálogo/categoría; las combinaciones de filtros llevan `noindex, follow` y canonical a `/productos`.
+- Rutas fuera de `KNOWN_PATHS` (`functions/[[path]].ts`) devuelven 404 real; al agregar una ruta pública hay que sumarla ahí y, si es indexable, a `STATIC_PATHS` del sitemap.
+- `SEO.md` documenta la configuración SEO y los pasos de Search Console.
 - `SITE_URL` evita canonicals de preview `*.pages.dev`; configurar valores por entorno en Cloudflare.
 - Las respuestas de Functions no heredan `public/_headers`; sincronizar headers CSP/seguridad con `functions/_lib/api.ts`.
 - Google OAuth requiere callback local y de producción registrado en Google y dominios/cors correspondientes en backend. Confirmar configuración real fuera del repo.

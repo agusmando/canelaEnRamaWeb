@@ -14,9 +14,13 @@ import { ActionButton } from '../components/ActionButton';
 
 /** Seguimiento público de envíos: `/seguimiento` y `/seguimiento/:code`. */
 export default function Tracking() {
-  useDocumentTitle('Seguimiento de envío');
   const params = useParams();
   const code = normalizeTrackingCode(params.code ?? '');
+  // Las URLs con código son thin/duplicadas: solo indexa la página del formulario.
+  useDocumentTitle('Seguimiento de envío', {
+    description: 'Seguí tu pedido de Canela en Rama: ingresá el código de seguimiento para ver el estado del envío en el Gran Mendoza.',
+    noindex: !!code,
+  });
   const navigate = useNavigate();
   const [input, setInput] = useState(code);
   useEffect(() => {

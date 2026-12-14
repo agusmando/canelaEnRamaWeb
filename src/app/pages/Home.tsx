@@ -216,6 +216,8 @@ function Hero() {
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
     >
+      {/* Un único h1 por página: los títulos de los slides usan <p> (rotan con el carrusel). */}
+      <h1 className="sr-only">Canela en Rama · Almacén natural en Godoy Cruz, Mendoza</h1>
       <div className="flex transition-transform duration-700 ease-out motion-reduce:transition-none" style={{ transform: `translateX(-${i * 100}%)` }}>
         {slides.map((s, idx) => (
           <div
@@ -282,7 +284,7 @@ function GradientSlide({ slide: s, active }: { slide: HeroSlide; active: boolean
         <div className="relative z-10 max-w-xl">
           {s.eyebrow && <p className={cn('text-sm font-semibold tracking-wider uppercase', custom ? 'opacity-80' : 'text-brand-500')}>{s.eyebrow}</p>}
           {s.title && (
-            <h1 className={cn('mt-3 text-[28px] leading-tight font-semibold tracking-tight sm:text-5xl', !custom && 'text-ink-800')}>{s.title}</h1>
+            <p className={cn('mt-3 text-[28px] leading-tight font-semibold tracking-tight sm:text-5xl', !custom && 'text-ink-800')}>{s.title}</p>
           )}
           {s.text && <p className={cn('mt-4 max-w-md sm:text-lg', custom ? 'opacity-90' : 'text-ink-600')}>{s.text}</p>}
           {cta && (
@@ -325,7 +327,7 @@ function ImageSlide({ slide: s, banner, active, eager }: { slide: HeroSlide; ban
           <div className="container-page pb-10 sm:px-20 sm:pb-0">
             <div className="max-w-xl">
               {s.eyebrow && <p className="text-sm font-semibold tracking-wider uppercase opacity-90">{s.eyebrow}</p>}
-              {s.title && <h1 className="mt-2 text-2xl leading-tight font-semibold tracking-tight min-[400px]:text-3xl sm:mt-3 sm:text-5xl">{s.title}</h1>}
+              {s.title && <p className="mt-2 text-2xl leading-tight font-semibold tracking-tight min-[400px]:text-3xl sm:mt-3 sm:text-5xl">{s.title}</p>}
               {s.text && <p className="mt-3 line-clamp-2 max-w-md text-sm opacity-90 min-[400px]:line-clamp-3 min-[400px]:text-base sm:mt-4 sm:text-lg">{s.text}</p>}
               {s.cta && (
                 <BannerLink href={s.cta.to} tabIndex={active ? 0 : -1} className="btn-primary pointer-events-auto mt-4 h-11 px-5 text-base sm:mt-7 sm:h-12 sm:px-6">

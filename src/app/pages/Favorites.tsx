@@ -17,7 +17,7 @@ import { getErrorMessage } from '../api/client';
 
 /** Lista de deseos (guardada en el navegador). */
 export default function Favorites() {
-  useDocumentTitle('Favoritos');
+  useDocumentTitle('Favoritos', { noindex: true });
   const ids = useAppSelector((s) => s.prefs.favorites);
   const { data: catalog, isLoading, error, refetch } = useCatalogQuery();
   const dispatch = useAppDispatch();

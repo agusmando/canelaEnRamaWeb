@@ -1,6 +1,6 @@
 import type { Product } from '../api/types';
 import { cld } from './cloudinary';
-import { cardPrice, localKind, productImages } from './shop';
+import { cardPrice, localKind, productImages, slugify } from './shop';
 
 /**
  * Datos SEO compartidos entre la SPA (`useSeo`) y las Cloudflare Pages Functions
@@ -129,6 +129,36 @@ export function storeJsonLd(contact: StoreContact, origin = SITE_URL): Record<st
     ...(contact.mapsUrl ? { hasMap: contact.mapsUrl } : {}),
     sameAs: [contact.instagram, contact.facebook].filter(Boolean),
   };
+}
+
+export interface BreadcrumbCrumb {
+  name: string;
+  /** Ruta (`/productos?categoria=x`) o URL absoluta. */
+  path: string;
+}
+
+/** `BreadcrumbList` (schema.org) para las migas de pan de una página. */
+export function breadcrumbJsonLd(crumbs: BreadcrumbCrumb[], origin = SITE_URL): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map((c, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: c.name,
+      item: absoluteUrl(c.path, origin),
+    })),
+  };
+}
+
+/** Migas de un producto: Inicio › Productos › Categoría › Producto. */
+export function productBreadcrumb(product: Product, origin = SITE_URL): BreadcrumbCrumb[] {
+  return [
+    { name: 'Inicio', path: '/' },
+    { name: 'Productos', path: '/productos' },
+    ...(product.Category?.name ? [{ name: product.Category.name, path: `/productos?categoria=${slugify(product.Category.name)}` }] : []),
+    { name: product.name, path: productPath(product.id) },
+  ];
 }
 
 /** JSON para incrustar en `<script type="application/ld+json">` sin poder cerrar el tag. */

@@ -38,7 +38,7 @@ export function ProductCard({ product, className }: { product: Product; classNam
               // grilla: 2 columnas en mobile, 3 en md, 4 en lg (contenedor máx. ~1280px)
               sizes: '(min-width: 1024px) 300px, (min-width: 768px) 33vw, 50vw',
             })}
-            alt=""
+            alt={product.name}
             width={480}
             height={480}
             loading="lazy"

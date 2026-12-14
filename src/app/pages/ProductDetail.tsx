@@ -37,7 +37,7 @@ import {
 } from '../lib/shop';
 import { cn, formatCurrency } from '../lib/utils';
 import { useSeo } from '../hooks/useSeo';
-import { productSeo } from '../lib/seo';
+import { breadcrumbJsonLd, productBreadcrumb, productSeo } from '../lib/seo';
 import { cld, cldImg, cldSrcSet } from '../lib/cloudinary';
 import { ActionButton } from '../components/ActionButton';
 import { showError, showSuccess } from '../lib/notifications';
@@ -54,7 +54,17 @@ export default function ProductDetail() {
   const seo = useMemo(() => (product?.id ? productSeo(product, window.location.origin) : null), [product]);
   useSeo(
     seo
-      ? { title: product?.name, description: seo.description, image: seo.image, type: 'product', price: seo.price, jsonLd: seo.jsonLd }
+      ? {
+          title: product?.name,
+          description: seo.description,
+          image: seo.image,
+          type: 'product',
+          price: seo.price,
+          jsonLd: [
+            seo.jsonLd,
+            ...(product ? [breadcrumbJsonLd(productBreadcrumb(product, window.location.origin))] : []),
+          ],
+        }
       : isLoading || (error && (error as { status?: number }).status !== 404)
         ? {}
         : { title: 'Producto no encontrado', noindex: true },

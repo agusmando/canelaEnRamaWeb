@@ -64,9 +64,11 @@ Variables de build: `VITE_API_URL`, `VITE_API_PROXY_TARGET`, `VITE_API_TIMEOUT`,
 ## SEO y Cloudflare Pages
 
 - Metadata client-side: `src/app/hooks/useSeo.ts`, datos/helpers `src/app/lib/seo.ts`.
-- `functions/sitemap.xml.ts` genera sitemap usando `API_URL`; usa URLs canónicas basadas en `SITE_URL` si existe.
-- `functions/producto/[id].ts` obtiene producto con timeout limitado y devuelve `index.html` con metadatos de Open Graph/Twitter y JSON-LD Product; fallback si la API no está disponible.
-- `functions/_lib/api.ts` aplica headers de seguridad a respuestas de Pages Functions. Mantener su política alineada con `public/_headers`.
+- `functions/sitemap.xml.ts` genera sitemap usando `API_URL`; usa URLs canónicas basadas en `SITE_URL` si existe. Incluye páginas fijas, categorías (`/productos?categoria=<slug>`) y productos activos.
+- `functions/producto/[id].ts` obtiene producto con timeout limitado y devuelve `index.html` con metadatos de Open Graph/Twitter y JSON-LD Product+BreadcrumbList; 404 real si el id no existe o la API falla (sin enriquecimiento).
+- `functions/productos.ts` inyecta metadata de catálogo/categoría en `/productos` (canonical, robots, JSON-LD CollectionPage/ItemList/BreadcrumbList) replicando la regla de indexación de `Catalog.tsx`.
+- `functions/[[path]].ts` + `_routes.json` limitan las Functions a rutas de página y devuelven 404 real fuera de `KNOWN_PATHS`.
+- `functions/_lib/injectSeo.ts` centraliza la inyección de metadata SEO en el HTML; `_lib/api.ts` aplica headers de seguridad. Mantener ambos alineados con `public/_headers`.
 - `public/robots.txt` controla rastreo y referencia sitemap.
 
 ## Diseño e interfaz

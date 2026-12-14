@@ -9,6 +9,7 @@ import { Breadcrumbs } from '../components/Breadcrumbs';
 import { ProductGrid } from '../components/ProductCard';
 import { EmptyState, ErrorState, Spinner } from '../components/States';
 import { LOCAL_LABEL, slugify } from '../lib/shop';
+import { breadcrumbJsonLd, truncate } from '../lib/seo';
 import { cn, formatNumber } from '../lib/utils';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
@@ -138,6 +139,27 @@ export default function Catalog() {
     }
   };
 
+  // SEO: solo se indexan el catálogo limpio y la vista de UNA categoría
+  // (`/productos?categoria=<slug>`). El resto de combinaciones de filtros son
+  // contenido duplicado/thin → canonical a /productos + noindex.
+  const catMatch = selCats.length === 1 ? categories.find((c) => slugify(c.name) === selCats[0]) : undefined;
+  const otherFilters = !!(
+    q ||
+    selCats.length > 1 ||
+    selTags.length ||
+    selBrands.length ||
+    onlyOffers ||
+    onlyLocal ||
+    min !== null ||
+    max !== null
+  );
+  const singleCat = !!catMatch && !otherFilters;
+  const hasFilters = !!(
+    q || selCats.length || selTags.length || selBrands.length || onlyOffers || onlyLocal || min !== null || max !== null
+  );
+  const canonical = singleCat ? `/productos?categoria=${selCats[0]}` : '/productos';
+  const robots = hasFilters && !singleCat ? 'noindex, follow' : undefined;
+
   const catName = (slug: string) => categories.find((c) => slugify(c.name) === slug)?.name ?? slug;
   const tagName = (slug: string) => tags.find((t) => slugify(t.name) === slug)?.name ?? slug;
   const brandName = (slug: string) => brands.find((b) => slugify(b.name) === slug)?.name ?? slug;
@@ -153,13 +175,25 @@ export default function Catalog() {
           : onlyLocal
             ? 'Productores locales'
             : 'Todos los productos';
+  const description = singleCat && catMatch?.description
+    ? truncate(catMatch.description)
+    : title === 'Todos los productos'
+      ? 'Catálogo de Canela en Rama: frutos secos, harinas, especias, cereales, productos sin TACC y más, por peso o en presentaciones. Envíos en el Gran Mendoza.'
+      : `${title} en Canela en Rama, almacén natural en Godoy Cruz, Mendoza. Comprá online con envío en el Gran Mendoza o retiro en el local.`;
   useDocumentTitle(title, {
-    description:
-      title === 'Todos los productos'
-        ? 'Catálogo de Canela en Rama: frutos secos, harinas, especias, cereales, productos sin TACC y más, por peso o en presentaciones. Envíos en el Gran Mendoza.'
-        : `${title} en Canela en Rama, almacén natural en Godoy Cruz, Mendoza. Comprá online con envío en el Gran Mendoza o retiro en el local.`,
-    // Las búsquedas no se indexan.
-    noindex: !!q,
+    description,
+    canonical,
+    robots,
+    jsonLd:
+      !hasFilters || singleCat
+        ? [
+            breadcrumbJsonLd([
+              { name: 'Inicio', path: '/' },
+              { name: 'Productos', path: '/productos' },
+              ...(singleCat ? [{ name: catMatch.name, path: canonical }] : []),
+            ]),
+          ]
+        : null,
   });
 
   const chips: { label: string; remove: () => void }[] = [
