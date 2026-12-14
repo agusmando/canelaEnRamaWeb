@@ -69,3 +69,9 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     },
   });
 };
+
+// HEAD: mismos headers que GET pero sin body (algunos crawlers/validadores usan HEAD).
+export const onRequestHead: PagesFunction<Env> = async (ctx) => {
+  const res = await onRequestGet(ctx);
+  return new Response(null, { status: res.status, headers: res.headers });
+};
