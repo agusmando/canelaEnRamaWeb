@@ -281,10 +281,15 @@ export const shopApi = createApi({
       invalidatesTags: (_r, error) => (error ? [] : ['Cart', 'Order', 'Catalog', 'Product']),
     }),
 
+    /** Manda el código de verificación al email del invitado (checkout sin cuenta). */
+    sendGuestCode: build.mutation<{ sent: boolean }, { email: string }>({
+      query: ({ email }) => ({ url: '/order/guest/code', method: 'POST', data: { email } }),
+    }),
+
     /** Checkout sin cuenta: retiro en el local y pago al retirar (Efectivo/Transferencia). */
     guestCheckout: build.mutation<
       Order,
-      { sessionId: string; guest: { name: string; email: string; phone: string }; paymentType: PaymentType; discountCode?: string }
+      { sessionId: string; guest: { name: string; email: string; phone: string; code: string }; paymentType: PaymentType; discountCode?: string }
     >({
       query: ({ sessionId, guest, paymentType, discountCode }) => ({
         url: '/order/guest',
@@ -493,6 +498,7 @@ export const {
   useUpdateCartMutation,
   useCheckoutMutation,
   useGuestCheckoutMutation,
+  useSendGuestCodeMutation,
   useValidateCouponMutation,
   usePaymentConfigQuery,
   useCreatePaymentPreferenceMutation,

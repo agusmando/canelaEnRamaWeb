@@ -7,6 +7,7 @@ import {
   useCheckoutMutation,
   useCreatePaymentPreferenceMutation,
   useGuestCheckoutMutation,
+  useSendGuestCodeMutation,
   useMyAddressQuery,
   usePaymentConfigQuery,
   useShippingConfigQuery,
@@ -84,6 +85,7 @@ export default function Cart() {
   const [updateCart] = useUpdateCartMutation();
   const [checkout, { isLoading: placing }] = useCheckoutMutation();
   const [guestCheckout, { isLoading: placingGuest }] = useGuestCheckoutMutation();
+  const [sendGuestCode, { isLoading: sendingCode }] = useSendGuestCodeMutation();
   const [createPreference, { isLoading: redirecting }] = useCreatePaymentPreferenceMutation();
   const { data: paymentConfig } = usePaymentConfigQuery();
   const mpEnabled = paymentConfig?.mercadoPago.enabled ?? false;
@@ -196,10 +198,17 @@ export default function Cart() {
   // Los hooks van antes del early return de carga: si no, React detecta un
   // cambio en la cantidad de hooks entre renders (error #310).
   const [guestForm, setGuestForm] = useState({ name: '', email: '', phone: '' });
-  const [guestErrors, setGuestErrors] = useState<{ name?: string; email?: string; phone?: string }>({});
+  const [guestErrors, setGuestErrors] = useState<{ name?: string; email?: string; phone?: string; code?: string }>({});
+  const [codeSent, setCodeSent] = useState(false);
+  const [guestCode, setGuestCode] = useState('');
   const setGuestField = (field: keyof typeof guestForm) => (e: React.ChangeEvent<HTMLInputElement>) => {
     setGuestForm((f) => ({ ...f, [field]: e.target.value }));
     setGuestErrors((errs) => ({ ...errs, [field]: undefined }));
+    // El código está ligado al email: si lo cambia hay que pedir uno nuevo.
+    if (field === 'email' && codeSent) {
+      setCodeSent(false);
+      setGuestCode('');
+    }
   };
 
   if (isLoading || authStatus === 'checking') return <PageLoader />;
@@ -215,8 +224,7 @@ export default function Cart() {
     }
   };
 
-  const finishGuest = async () => {
-    if (!payment || delivery || !key.guest) return;
+  const guestFieldErrors = () => {
     const name = guestForm.name.trim();
     const email = guestForm.email.trim();
     const phone = guestForm.phone.trim();
@@ -225,12 +233,33 @@ export default function Cart() {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = 'Ingresá un email válido';
     const digits = phone.replace(/\D/g, '');
     if (digits.length < 8 || digits.length > 15) errors.phone = 'Ingresá un teléfono válido (8 a 15 dígitos)';
+    return { errors, name, email, phone };
+  };
+
+  const sendCode = async () => {
+    const { errors, email } = guestFieldErrors();
+    setGuestErrors(errors);
+    if (Object.values(errors).some(Boolean)) return;
+    try {
+      await sendGuestCode({ email }).unwrap();
+      setCodeSent(true);
+      setGuestCode('');
+      showSuccess(`Te enviamos un código de 6 dígitos a ${email}. Revisá tu correo (y la carpeta de spam).`);
+    } catch (e) {
+      showError(e);
+    }
+  };
+
+  const finishGuest = async () => {
+    if (!payment || delivery || !key.guest) return;
+    const { errors, name, email, phone } = guestFieldErrors();
+    if (!guestCode.trim()) errors.code = 'Ingresá el código que te enviamos por email';
     setGuestErrors(errors);
     if (Object.values(errors).some(Boolean)) return;
     try {
       const order = await guestCheckout({
         sessionId: key.guest,
-        guest: { name, email, phone },
+        guest: { name, email, phone, code: guestCode.trim() },
         paymentType: payment,
         ...(coupon ? { discountCode: coupon.code } : {}),
       }).unwrap();
@@ -552,15 +581,62 @@ export default function Cart() {
                         <p className="mt-1 text-xs text-ink-400">Te avisamos por WhatsApp cuando tu pedido esté listo.</p>
                       )}
                     </div>
+                    {codeSent && (
+                      <div>
+                        <label htmlFor="guest-code" className="mb-1.5 block text-sm font-medium text-ink-700">
+                          Código de verificación <span aria-hidden className="text-brand-500">*</span>
+                        </label>
+                        <input
+                          id="guest-code"
+                          inputMode="numeric"
+                          autoComplete="one-time-code"
+                          maxLength={6}
+                          value={guestCode}
+                          onChange={(e) => {
+                            setGuestCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                            setGuestErrors((errs) => ({ ...errs, code: undefined }));
+                          }}
+                          className="field h-11 w-full px-3 text-center text-lg font-semibold tracking-[0.4em]"
+                          placeholder="······"
+                        />
+                        {guestErrors.code ? (
+                          <p className="mt-1 text-sm text-brand-600">{guestErrors.code}</p>
+                        ) : (
+                          <p className="mt-1 text-xs text-ink-400">
+                            Te enviamos un código a {guestForm.email.trim()}. Vence en 10 minutos.
+                          </p>
+                        )}
+                        <div className="mt-2 flex items-center justify-between text-sm">
+                          <button
+                            type="button"
+                            onClick={sendCode}
+                            disabled={sendingCode}
+                            className="font-medium text-brand-600 hover:underline disabled:opacity-50"
+                          >
+                            {sendingCode ? 'Enviando…' : 'Reenviar código'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCodeSent(false);
+                              setGuestCode('');
+                            }}
+                            className="text-ink-500 hover:underline"
+                          >
+                            Cambiar email
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                   <ActionButton
-                    onClick={finishGuest}
-                    loading={placingGuest}
-                    loadingLabel="Confirmando pedido…"
+                    onClick={codeSent ? finishGuest : sendCode}
+                    loading={codeSent ? placingGuest : sendingCode}
+                    loadingLabel={codeSent ? 'Confirmando pedido…' : 'Enviando código…'}
                     disabled={!payment || !key.guest}
                     className="btn-primary mt-5 h-13 w-full rounded-xl text-base sm:text-[17px]"
                   >
-                    Confirmar pedido <ArrowRight className="size-4" />
+                    {codeSent ? 'Confirmar pedido' : 'Enviar código de verificación'} <ArrowRight className="size-4" />
                   </ActionButton>
                   <p className="mt-3 text-center text-xs text-ink-500">
                     ¿Ya tenés cuenta?{' '}
