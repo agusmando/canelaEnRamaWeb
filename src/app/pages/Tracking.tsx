@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
-import { MessageCircle, PackageSearch } from 'lucide-react';
-import { useTrackShipmentQuery } from '../api/shopApi';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { MessageCircle, PackageSearch, XCircle } from 'lucide-react';
+import { useCancelGuestOrderMutation, useTrackShipmentQuery } from '../api/shopApi';
 import { getErrorMessage } from '../api/client';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { EmptyState, ErrorState } from '../components/States';
@@ -11,6 +11,7 @@ import { orderNumber } from '../lib/orders';
 import { whatsappLink } from '../lib/contact';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { ActionButton } from '../components/ActionButton';
+import { showError, showSuccess } from '../lib/notifications';
 
 /** Seguimiento público de envíos: `/seguimiento` y `/seguimiento/:code`. */
 export default function Tracking() {
@@ -22,12 +23,42 @@ export default function Tracking() {
     noindex: !!code,
   });
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [input, setInput] = useState(code);
   useEffect(() => {
     setInput(code);
   }, [code]);
 
   const { data, isFetching, error, refetch } = useTrackShipmentQuery(code, { skip: !code });
+  const [cancelGuestOrder, { isLoading: cancelling }] = useCancelGuestOrderMutation();
+  // El mail de confirmación del invitado enlaza con ?cancelar=1: se le pide confirmar directo.
+  const cancelAsked = useRef(false);
+  const wantsCancel = searchParams.get('cancelar') === '1';
+
+  const doCancel = async () => {
+    if (!data?.trackingCode) return;
+    if (!window.confirm('¿Seguro que querés cancelar este pedido?')) return;
+    try {
+      await cancelGuestOrder(data.trackingCode).unwrap();
+      showSuccess('Pedido cancelado.');
+      refetch();
+    } catch (e) {
+      showError(e);
+    }
+  };
+
+  useEffect(() => {
+    if (!wantsCancel || cancelAsked.current || !data?.canCancel || !data.trackingCode) return;
+    cancelAsked.current = true;
+    if (!window.confirm('¿Seguro que querés cancelar este pedido?')) return;
+    cancelGuestOrder(data.trackingCode)
+      .unwrap()
+      .then(() => {
+        showSuccess('Pedido cancelado.');
+        refetch();
+      })
+      .catch((e) => showError(e));
+  }, [wantsCancel, data, cancelGuestOrder, refetch]);
   const status = (error as { status?: number } | undefined)?.status;
 
   const submit = (e: React.FormEvent) => {
@@ -107,6 +138,21 @@ export default function Tracking() {
           <div className="space-y-3">
             <p className="text-sm text-ink-500">Pedido {orderNumber(data.orderId)}</p>
             <ShipmentDetails data={data} title="Estado del envío" />
+            {data.canCancel && (
+              <div className="flex flex-col gap-3 rounded-xl border border-ink-200 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+                <p className="text-sm text-ink-600">
+                  ¿Te arrepentiste? Todavía podés cancelar el pedido: apenas el local empiece a prepararlo ya no se va a poder cancelar solo.
+                </p>
+                <ActionButton
+                  onClick={doCancel}
+                  loading={cancelling}
+                  loadingLabel="Cancelando…"
+                  className="btn-ghost h-10 shrink-0 px-4 text-sm text-brand-600 hover:bg-brand-50 hover:text-brand-700"
+                >
+                  <XCircle className="size-4" /> Cancelar pedido
+                </ActionButton>
+              </div>
+            )}
           </div>
         ) : null}
       </div>

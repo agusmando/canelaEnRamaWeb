@@ -28,7 +28,7 @@ Todas las rutas están anidadas en `StoreLayout`. La home carga de forma inmedia
 | `/mi-cuenta/pedidos/:id` | Detalle de pedido, líneas, estados separados, pago, envío/eventos/tracking; cancelar si el pedido está en estado elegible, sincronizar pago y volver a comprar según disponibilidad. |
 | `/contacto` | Datos de contacto, redes sociales, mapa y horarios de atención (`GET /settings/hours`, editable desde el panel). |
 | `/envios` | Información sobre compra, entrega, retiro, zonas (con precio y ETA desde `/shipping/config`), pagos y enlace a seguimiento. Parte de la información es contenido estático; consultar configuración de API para disponibilidad/costo efectivo. |
-| `/seguimiento`, `/seguimiento/:code` | Formulario de código y cronología pública de envío. |
+| `/seguimiento`, `/seguimiento/:code` | Formulario de código y cronología pública de envío. Si el pedido es de invitado y sigue `PENDING` (`canCancel` en la respuesta), muestra "Cancelar pedido" (confirmación con `window.confirm`); `?cancelar=1` dispara la misma confirmación al entrar (lo usa el mail de confirmación). |
 | `*` | Página no encontrada. |
 
 ## 3. Navegación, layout y elementos compartidos
@@ -63,7 +63,7 @@ El layout debe mantenerse utilizable en móvil y escritorio. Los banners públic
 - El carrito muestra disponibilidad, suficiencia de stock, cotización por línea, subtotal/descuento/total y avisos cuando falta cantidad para alcanzar oferta. No asumir que una vista previa local es total confirmado.
 - El resumen muestra un aviso de ahorro cuando el backend reporta descuento por ofertas (`summary.discount`) y una sección "Complementá tu compra" con productos afines (misma categoría/etiquetas) que no estén en el carrito.
 - Checkout con sesión: selecciona `DELIVERY` o `PICKUP`, guarda/usa domicilio y requiere `paymentType`. En entrega la cotización se solicita al backend y este vuelve a fijar el costo al crear orden.
-- Checkout de invitado (`POST /order/guest`, solo `PICKUP` + `CASH`): pide nombre, email y teléfono; el backend crea un usuario interno `guest:<hash>` y un envío `PICKUP` con código de seguimiento público. El cliente puede seguir el pedido en `/seguimiento/:code` y recibe los mails de pedido con ese enlace. Envío a domicilio y Mercado Pago siguen requiriendo login.
+- Checkout de invitado (`POST /order/guest`, solo `PICKUP` + `CASH`): pide nombre, email y teléfono; el backend crea un usuario interno `guest:<hash>` y un envío `PICKUP` con código de seguimiento público. El cliente puede seguir el pedido en `/seguimiento/:code` y recibe los mails de pedido con ese enlace; el mail de confirmación incluye un link `?cancelar=1` para cancelar mientras el pedido siga pendiente. Si después se registra o inicia sesión con ese mismo email (verificado), la compra pasa a su cuenta (`/user/claim-guest-orders`). Envío a domicilio y Mercado Pago siguen requiriendo login.
 - Mercado Pago solo se ofrece si `/payment/config` lo informa habilitado. Al completar pedido se crea preferencia y se redirige a `initPoint`; al regresar se vuelve a sincronizar el pago. Efectivo (`CASH`) y transferencia (`TRANSFER`) se coordinan manualmente; no se ofrecen débito/crédito directos.
 - Cupón de descuento: `/discount-code/validate` muestra la vista previa y el código se envía en el checkout (`discountCode`); el descuento final lo calcula el backend.
 
@@ -72,13 +72,14 @@ El layout debe mantenerse utilizable en móvil y escritorio. Los banners públic
 - SuperTokens en modo header; mecanismos email/contraseña, registro, Google ThirdParty, verificación de email, recuperación/restablecimiento de contraseña y cierre de sesión.
 - Google OAuth almacena temporalmente `state`, `pkceCodeVerifier` y `returnTo` en `sessionStorage`; callback comprueba `state` antes de llamar a signinup. `returnTo`/`location.state.from` se normalizan a rutas internas para evitar redirecciones abiertas.
 - Al autenticarse se consulta `/user/me`; al iniciar la app se restaura sesión si existen tokens. El cliente HTTP gestiona renovación y sesión expirada.
+- Tras ingresar (email/contraseña o Google) y al restaurar sesión, la tienda llama `POST /user/claim-guest-orders`: si la cuenta tiene email verificado, las compras hechas como invitado con ese mismo email (`guest:<hash>`) pasan a nombre del usuario y aparecen en Mis pedidos; si se vincularon se muestra un toast.
 - `RequireAuth` protege cuenta/subrutas; las páginas guardan o recuperan la ruta a la que volver tras login.
 - Cuenta permite ver perfil, verificar email y reenviar correo de verificación. No se identificó edición de nombre/email ni cambio directo de contraseña en la UI; recuperar contraseña es el flujo disponible.
 
 ## 7. Pedidos, pago y entrega
 
 - Lista propia paginada, detalle de pedido y estados de orden/pago distintos.
-- Cancelación solicita `status: CANCELLED`; el servidor valida si puede cancelarse (el frontend no es la autoridad para esa transición).
+- Cancelación solicita `status: CANCELLED`; el servidor valida si puede cancelarse (el frontend no es la autoridad para esa transición). Los invitados cancelan por `POST /order/guest/cancel` con el código de seguimiento (no tienen sesión ni ven `/mi-cuenta`).
 - Volver a comprar agrega al carrito líneas disponibles del pedido.
 - Si existe `MERCADOPAGO`, la interfaz permite crear preferencia y sincronizar al volver; el estado final proviene del backend.
 - Dirección se consulta/guarda en `/shipping/address`; `/shipping/config` entrega zonas/departamentos y datos de retiro; `/shipping/quote` estima costo/disponibilidad.
@@ -112,11 +113,12 @@ Base path `/api` (la configuración `VITE_API_URL` se define sin añadir `/api`)
 |---|---|
 | `/product`, `/product/:id`, `/category`, `/tag`, `/brand` | Catálogo, ficha y filtros. |
 | `/cart`, `/cart/me`, `/cart/:token` | Carritos, cambios, fusión invitado. |
-| `/order`, `/order/guest`, `/order/mine`, `/order/:id` | Checkout (con sesión e invitado), lista/detalle/cancelación. |
+| `/order`, `/order/guest`, `/order/guest/cancel`, `/order/mine`, `/order/:id` | Checkout (con sesión e invitado), cancelación de invitado por código de seguimiento, lista/detalle/cancelación. |
+| `/user/claim-guest-orders` | Vincula a la cuenta las compras de invitado cuyo email verificado coincide (se llama tras login y al restaurar sesión). |
 | `/payment/config`, `/payment/order/:id/preference`, `/payment/order/:id/sync` | Disponibilidad Mercado Pago, preferencia y sincronización. |
 | `/user/me` y endpoints `/auth/*` de SuperTokens | Sesión, email/password, Google, verificación y reset. |
 | `/shipping/config`, `/shipping/address`, `/shipping/quote` | Configuración, domicilio y cotización de envío. |
-| `/shipment/order/:orderId`, `/shipment/track/:code` | Envío de pedido y tracking público. |
+| `/shipment/order/:orderId`, `/shipment/track/:code` | Envío de pedido y tracking público (incluye `canCancel` para pedidos de invitado pendientes). |
 | `/banner/public` | Contenido por `BannerPlacement`. |
 | `/google-review` | Lugar y reseñas Google. |
 | `/review`, `/review/summary`, `/review/eligible`, `/review/mine`, `/review/:id` | Lectura, elegibilidad y gestión de opinión del usuario. |

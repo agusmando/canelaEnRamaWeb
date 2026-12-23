@@ -4,6 +4,7 @@ import { shopApi } from '../api/shopApi';
 import type { User } from '../api/types';
 import { setGuestToken } from './cartSlice';
 import { safeReturnTo } from '../lib/returnTo';
+import { showSuccess } from '../lib/notifications';
 
 /**
  * Sesión del cliente con SuperTokens en modo header:
@@ -75,10 +76,30 @@ const finishLogin = async (
     await request({ url: `/cart/${guest}`, method: 'PUT', data: { mergeGuestCart: true } }).catch(() => undefined);
     dispatch(setGuestToken(null));
   }
+  claimGuestPurchases(dispatch);
   return user;
 };
 
 const rejectMsg = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
+
+/**
+ * Si la cuenta tiene compras hechas como invitado con el mismo email
+ * (verificado), el backend las pasa a nombre del usuario. Fire-and-forget:
+ * nunca bloquea ni rompe el ingreso.
+ */
+function claimGuestPurchases(dispatch: (a: unknown) => unknown) {
+  request<{ claimed: number }>({ url: '/user/claim-guest-orders', method: 'POST' })
+    .then((res) => {
+      if (!res.claimed) return;
+      dispatch(shopApi.util.invalidateTags(['Order']));
+      showSuccess(
+        res.claimed === 1
+          ? 'Vinculamos tu compra de invitado a tu cuenta.'
+          : `Vinculamos tus ${res.claimed} compras de invitado a tu cuenta.`,
+      );
+    })
+    .catch(() => undefined);
+}
 
 type Thunk<_A = void> = { rejectValue: string };
 
@@ -250,9 +271,14 @@ export async function sendVerificationEmail() {
 
 export const restoreSession = createAsyncThunk<User, void, { rejectValue: string }>(
   'auth/restore',
-  async (_, { rejectWithValue }) => {
+  async (_, { rejectWithValue, dispatch }) => {
     try {
-      return await fetchMe();
+      const user = await fetchMe();
+      // Cubre el caso "me registré/logueé antes de esta feature" y "verifiqué
+      // el email con la sesión ya abierta": las compras de invitado se vinculan
+      // en la próxima carga.
+      claimGuestPurchases(dispatch);
+      return user;
     } catch (e) {
       // 401 ya lo resolvió el cliente (intentó renovar y, si no pudo, limpió los tokens).
       // Errores de red / cold start del backend: conservamos los tokens para el próximo intento.

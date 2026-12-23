@@ -422,6 +422,8 @@ export interface PublicTracking {
   deliveredAt: ISODate | null;
   createdAt: ISODate;
   events: ShipmentEvent[];
+  /** El pedido es de invitado y sigue pendiente: se puede cancelar desde esta página. */
+  canCancel?: boolean;
 }
 
 // ---------------------------------------------------------------- Opiniones de productos

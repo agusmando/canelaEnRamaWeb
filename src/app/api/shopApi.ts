@@ -362,6 +362,12 @@ export const shopApi = createApi({
       keepUnusedDataFor: 60,
     }),
 
+    /** El invitado cancela su pedido desde el seguimiento público (solo mientras siga PENDING). */
+    cancelGuestOrder: build.mutation<{ orderId: Id; status: string }, string>({
+      query: (trackingCode) => ({ url: '/order/guest/cancel', method: 'POST', data: { trackingCode } }),
+      invalidatesTags: (_r, error, code) => (error ? [] : ['Shipment', { type: 'Shipment', id: code }, 'Catalog', 'Product']),
+    }),
+
     /** Zonas activas, departamentos válidos y datos del local para retirar. */
     shippingConfig: build.query<ShippingConfig, void>({
       query: () => ({ url: '/shipping/config' }),
@@ -496,6 +502,7 @@ export const {
   useCancelOrderMutation,
   useOrderShipmentQuery,
   useTrackShipmentQuery,
+  useCancelGuestOrderMutation,
   useShippingConfigQuery,
   useBusinessHoursQuery,
   useMyAddressQuery,
