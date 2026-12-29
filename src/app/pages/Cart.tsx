@@ -304,17 +304,20 @@ export default function Cart() {
       {error ? (
         <ErrorState message={getErrorMessage(error)} onRetry={refetch} />
       ) : items.length === 0 ? (
-        <EmptyState
-          icon={<ShoppingBag className="size-7" />}
-          title="Tu carrito está vacío"
-          action={
-            <Link to="/productos" className="btn-primary h-12 px-7">
-              Explorar productos
-            </Link>
-          }
-        >
-          Sumá frutos secos, harinas, especias y todo lo que necesites.
-        </EmptyState>
+        <>
+          <EmptyState
+            icon={<ShoppingBag className="size-7" />}
+            title="Tu carrito está vacío"
+            action={
+              <Link to="/productos" className="btn-primary h-12 px-7">
+                Explorar productos
+              </Link>
+            }
+          >
+            Sumá frutos secos, harinas, especias y todo lo que necesites.
+          </EmptyState>
+          <EmptyCartSuggestions />
+        </>
       ) : (
         <div className="grid grid-cols-1 gap-10 pb-4 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-16">
           <section aria-labelledby="mi-carrito" className="min-w-0">
@@ -841,6 +844,34 @@ function offerHintText(hint: NonNullable<CartItem['quote']['offerHint']>) {
           ? `${formatNumber(Math.round(n * 1000))} g`
           : `${formatNumber(n)} kg`;
   return `Sumá ${amount} más y aprovechá ${hint.label}`;
+}
+
+/** Carrito vacío: retoma lo último que miró el visitante o, si no, un puñado del catálogo. */
+function EmptyCartSuggestions() {
+  const recent = useAppSelector((s) => s.prefs.recent);
+  const { data: catalog, isLoading } = useCatalogQuery(undefined);
+  const { products, fromHistory } = useMemo(() => {
+    if (!catalog?.length) return { products: [] as Product[], fromHistory: false };
+    const byId = new Map(catalog.map((p) => [p.id, p]));
+    const seen = recent
+      .map((id) => byId.get(id))
+      .filter((p): p is Product => !!p && !!cardPrice(p))
+      .slice(0, 4);
+    if (seen.length) return { products: seen, fromHistory: true };
+    return { products: catalog.filter((p) => cardPrice(p)).slice(0, 4), fromHistory: false };
+  }, [catalog, recent]);
+
+  if (!isLoading && products.length === 0) return null;
+  return (
+    <section className="mt-10" aria-label="Sugerencias">
+      <h2 className="text-xl font-semibold text-ink-800">
+        {fromHistory ? 'Volvé a lo que miraste' : 'Te puede interesar'}
+      </h2>
+      <div className="mt-5">
+        <ProductGrid products={products} loading={isLoading} count={4} />
+      </div>
+    </section>
+  );
 }
 
 /** "Complementá tu compra": productos del catálogo afines a los del carrito (misma categoría o etiquetas). */

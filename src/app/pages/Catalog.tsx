@@ -162,6 +162,17 @@ export default function Catalog() {
 
   const catName = (slug: string) => categories.find((c) => slugify(c.name) === slug)?.name ?? slug;
   const tagName = (slug: string) => tags.find((t) => slugify(t.name) === slug)?.name ?? slug;
+  // Chips rápidos de etiquetas frecuentes (en este orden); solo las que existen.
+  const quickTags = useMemo(() => {
+    const wanted = [
+      'Sin TACC', 'Vegano', 'Sin azúcar', 'Proteico', 'Integral',
+      'Desayuno', 'Snack', 'Granel', 'Sin lactosa', 'Keto', 'Agroecológico', 'Endulzante natural',
+    ];
+    return wanted
+      .map((n) => tags.find((t) => t.name === n))
+      .filter((t): t is NonNullable<typeof t> => !!t)
+      .map((t) => ({ slug: slugify(t.name), name: t.name }));
+  }, [tags]);
   const brandName = (slug: string) => brands.find((b) => slugify(b.name) === slug)?.name ?? slug;
 
   const title = q
@@ -303,6 +314,33 @@ export default function Catalog() {
               </span>
             </label>
           </div>
+
+          {quickTags.length > 0 && (
+            <div
+              className="mb-6 -mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              role="group"
+              aria-label="Etiquetas frecuentes"
+            >
+              {quickTags.map((t) => {
+                const active = selTags.includes(t.slug);
+                return (
+                  <button
+                    key={t.slug}
+                    onClick={() => toggle('etiqueta', t.slug)}
+                    aria-pressed={active}
+                    className={cn(
+                      'h-9 shrink-0 rounded-full px-4 text-sm font-medium ring-1 ring-inset transition-colors',
+                      active
+                        ? 'bg-brand-500 text-white ring-brand-500'
+                        : 'bg-white text-ink-700 ring-ink-200 hover:ring-brand-300 hover:text-brand-700',
+                    )}
+                  >
+                    {t.name}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {error ? (
             <ErrorState message={getErrorMessage(error)} onRetry={refetch} />
